@@ -1,0 +1,763 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        if (window.location.pathname.endsWith('.html') || window.location.pathname.endsWith('/index')) {
+            var cleanUrl = window.location.protocol + "//" + window.location.host + window.location.pathname.replace(/(\.html|\/index)$/, '');
+            window.history.replaceState(null, '', cleanUrl);
+        }
+        if (localStorage.getItem("sfc_merchant_logged_session") !== "true") {
+            window.location.replace("/login");
+        }
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SFC Insider</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Roboto:wght@400;500;700;900&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <style>
+        body, input, select, button, h2, h3, span, div, p, h1, h4 { font-family: 'Roboto', 'Trebuchet MS', 'SolaimanLipi', 'Hind Siliguri', sans-serif !important; }
+        
+        .video-overlay { background-color: rgba(26, 74, 52, 0.25) !important; z-index: 1; }
+        .dashboard-container { background: rgba(56, 191, 125, 0.18) !important; backdrop-filter: blur(15px) !important; -webkit-backdrop-filter: blur(15px) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25) !important; border-radius: 24px !important; padding: 30px !important; position: relative; z-index: 2; display: none; }
+        @media (max-width: 768px) { .dashboard-container { padding: 15px !important; border-radius: 16px !important; } }
+        .portal-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; }
+        .brand-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 280px; }
+        .brand-info h2 { margin: 0; font-size: 28px; color: #ffffff !important; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .brand-info .subtitle { font-size: 15px; color: rgba(255, 255, 255, 0.9) !important; font-weight: normal; font-style: italic; }
+        .live-notice-container-outer { position: relative; margin: 35px auto 20px auto !important; width: 100% !important; box-sizing: border-box !important; transition: all 0.3s ease; }
+        .live-notice-wrapper-box { background: #258869 !important; border: 2px solid #ffffff !important; box-shadow: 0 12px 40px rgba(0,0,0,0.3); border-radius: 16px; padding: 22px 24px 18px 45px; width: 100% !important; box-sizing: border-box !important; display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; color: #ffffff !important; }
+        .notice-left-yellow-icon { position: absolute; top: -20px; left: -15px; color: #ffca28 !important; font-size: 34px !important; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.4)); transform: rotate(90deg); transform-origin: center; animation: iconBlink 1.5s infinite ease-in-out; z-index: 10; }
+        .notice-dynamic-content { flex-grow: 1; display: flex; flex-direction: column; width: 100%; }
+        .notice-dynamic-content h4 { margin: 0 0 10px 0; font-size: 19px; font-weight: 700; color: #ffffff !important; text-align: center !important; width: 100%; }
+        .notice-dynamic-content p { margin: 0; font-size: 15px; line-height: 1.6; font-weight: 500; white-space: pre-line; font-family: 'Tiro Bangla', sans-serif !important; }
+        .notice-footer-nav-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; width: 100%; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 10px; }
+        .notice-nav-action-btns-group { display: flex; gap: 8px; }
+        .notice-nav-btn { background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        .notice-nav-btn:hover { background: #ffffff; color: #258869; }
+        .notice-meta-sub { font-size: 12px; color: rgba(255, 255, 255, 0.85); font-weight: 600; text-align: right !important; }
+        .notice-menu-container { position: relative; display: inline-block; flex-shrink: 0; }
+        .notice-action-dots-btn { background: rgba(255,255,255,0.1); border: none; color: #ffffff; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s; }
+        .notice-action-dots-btn:hover { background: #1a4a34; }
+        .notice-dropdown-menu { position: absolute; right: 0; top: 40px; background: #ffffff; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: none; z-index: 100; min-width: 160px; overflow: hidden; }
+        .notice-dropdown-menu button { background: transparent; border: none; color: #2d3748; padding: 10px 15px; width: 100%; text-align: left; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .notice-dropdown-menu button:hover { background: #f7fafc; color: #258869; }
+        .old-notices-full-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 43, 29, 0.95); z-index: 9999; display: none; padding: 40px 20px; overflow-y: auto; }
+        .old-notices-container { max-width: 900px; margin: 0 auto; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(25px); border-radius: 20px; padding: 30px; }
+        .old-notice-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; }
+        .old-notice-card-row { background: #ffffff; color: #2d3748; padding: 20px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .old-notice-card-row h4 { margin: 0 0 6px 0; font-size: 16px; color: #1a4a34; font-weight: 700; }
+        .old-notice-card-row p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #4a5568; white-space: pre-line; font-family: 'Tiro Bangla', sans-serif !important; }
+        .warning-notification-bar { background: rgba(239, 68, 68, 0.28) !important; border: 1px solid rgba(239, 68, 68, 0.6) !important; backdrop-filter: blur(12px) !important; -webkit-backdrop-filter: blur(12px) !important; padding: 10px 20px; border-radius: 14px; margin: 0 auto 25px auto !important; width: 100% !important; display: flex; align-items: center; justify-content: space-between; overflow: hidden; box-shadow: 0 4px 20px rgba(239, 68, 68, 0.25); position: relative; box-sizing: border-box; }
+        .warning-marquee-container { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; will-change: transform; animation: marqueeAnimation 18s linear infinite; padding-left: 100%; flex-grow: 1; }
+        .warning-marquee-container span { color: #ffffff !important; font-size: 15px; font-weight: 700; letter-spacing: 0.5px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+        .warning-pulse-icon { color: #ff4d4d !important; font-size: 16px; animation: iconBlink 1.2s infinite; }
+        @keyframes marqueeAnimation { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+        @keyframes iconBlink { 0% { opacity: 0.5; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0.5; transform: scale(0.96); } }
+        
+        .header-right-group { display: flex; align-items: center; gap: 15px; }
+        .header-notice-recovery-bell-btn { background: transparent; border: none; color: #ffffff; font-size: 22px; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; }
+        .header-notice-recovery-bell-btn:hover { transform: scale(1.15); color: #ffca28; }
+        .header-notice-recovery-bell-btn::after { content: ''; position: absolute; top: 0; right: 2px; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; border: 1px solid #ffffff; display: none; }
+        .header-notice-recovery-bell-btn.has-hidden-notice::after { display: block; }
+        
+        /* 🔐 প্রিমিয়াম প্রোফাইল ড্রপডাউন এরিয়া */
+        .user-profile-menu-container { position: relative; display: inline-block; text-align: center; }
+        .user-profile-trigger-avatar-btn { background: transparent; border: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; outline: none; }
+        .user-profile-trigger-avatar-btn img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #38bf7d; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.2s; }
+        .user-profile-trigger-avatar-btn:hover img { transform: scale(1.08); border-color: #ffffff; }
+        .user-profile-trigger-avatar-btn .profile-id-sub-text { font-size: 11px; color: #ffffff; font-weight: 700; background: rgba(0,0,0,0.4); padding: 1px 6px; border-radius: 10px; margin-top: 2px; border: 0.5px solid rgba(255,255,255,0.2); }
+        .profile-premium-dropdown-box { position: absolute; right: 0; top: 62px; background: #ffffff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); display: none; z-index: 1000; min-width: 180px; overflow: hidden; border: 1px solid rgba(0,0,0,0.08); animation: fadeInDrop 0.2s ease; }
+        @keyframes fadeInDrop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .profile-premium-dropdown-box button { background: transparent; border: none; color: #2d3748; padding: 12px 18px; width: 100%; text-align: left; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: background 0.2s; }
+        .profile-premium-dropdown-box button:hover { background: #f7fafc; color: #258869; }
+        .profile-premium-dropdown-box button.logout-danger-item { color: #ef4444; border-top: 1px solid #edf2f7; }
+        .profile-premium-dropdown-box button.logout-danger-item:hover { background: #fff5f5; color: #e53e3e; }
+
+        /* 🔐 গ্লাস-মরফিজম মোডাল উইন্ডো */
+        .profile-modal-full-blur-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 31, 21, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .profile-modal-scrollable-container { max-height: 80vh; overflow-y: auto; width: 100%; max-width: 420px; border-radius: 20px; box-shadow: 0 25px 50px rgba(0,0,0,0.4); background: linear-gradient(135deg, #1a4a34, #258869) !important; border: 2px solid rgba(255, 255, 255, 0.25) !important; position: relative; }
+
+        .dashboard-logo-center { display: flex; align-items: center; justify-content: center; }
+        .dashboard-logo-center img { height: 50px; width: auto; object-fit: contain; filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0,0,0,0.1)); border-radius: 0 !important; border: none !important; padding: 0 !important; background: transparent !important; cursor: pointer; transition: transform 0.2s; }
+        .dashboard-logo-center img:hover { transform: scale(1.05); }
+        .counter-badge { background: #ffffff !important; color: #1a4a34 !important; font-weight: 700 !important; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important; font-size: 15px !important; padding: 6px 12px; border-radius: 8px; }
+        .tabs-container { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 25px; }
+        .tab-btn { background: #ffffff !important; color: #2c3e50 !important; border: 1px solid rgba(0,0,0,0.05) !important; padding: 11px 20px !important; border-radius: 12px !important; font-weight: 600 !important; font-size: 15px !important; transition: all 0.25s; cursor: pointer; }
+        .tab-btn:hover, .tab-btn.active { background: #1a4a34 !important; color: #ffffff !important; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(26, 74, 52, 0.3) !important; }
+        .tab-btn i { margin-right: 8px; color: inherit !important; }
+        
+        /* 🎛️ ফিল্টার গ্রিড লেআউট - প্রোপার সিএসএস ড্রপডাউন জোন */
+        .filter-grid { display: grid !important; grid-template-columns: 2fr 1fr 1fr 1fr !important; gap: 15px !important; margin-bottom: 30px !important; position: relative; z-index: 10; }
+        @media (max-width: 768px) { .filter-grid { grid-template-columns: 1fr !important; gap: 10px !important; } }
+        
+        .search-wrapper { background: #ffffff !important; border: 1px solid rgba(0,0,0,0.05) !important; border-radius: 12px !important; display: flex; align-items: center; position: relative; padding: 0 15px; width: 100%; box-sizing: border-box; }
+        .search-wrapper input { color: #2c3e50 !important; font-size: 15px !important; padding: 11px 10px 11px 25px !important; width: 100%; border: none; background: transparent; outline: none; }
+        .search-wrapper i { color: #38bf7d !important; position: absolute; left: 15px; }
+        
+        .filter-grid select { background-color: #ffffff !important; color: #2c3e50 !important; border: 1px solid rgba(0,0,0,0.05) !important; border-radius: 12px !important; font-weight: 500 !important; font-size: 15px !important; padding: 11px !important; outline: none; cursor: pointer; position: relative; z-index: 20; }
+        .filter-grid.contact-mode { grid-template-columns: 2fr 1.5fr !important; }
+        @media (max-width: 768px) { .filter-grid.contact-mode { grid-template-columns: 1fr !important; } }
+        
+        .hubs-display-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; width: 100%; position: relative; z-index: 1; }
+        @media (max-width: 480px) { .hubs-display-grid { grid-template-columns: 1fr !important; gap: 15px; } }
+        
+        .hubs-display-grid.ps-center-mode { display: flex !important; justify-content: center !important; align-items: center !important; flex-direction: column !important; width: 100%; }
+
+        .hub-premium-card { background: #ffffff !important; border: none !important; border-radius: 20px !important; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08) !important; padding: 24px !important; display: flex !important; flex-direction: column !important; justify-content: flex-start !important; height: 100%; transition: transform 0.3s, box-shadow 0.3s; box-sizing: border-box; }
+        .hub-premium-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12) !important; }
+        .hub-premium-card h3 { color: #1a202c !important; font-size: 18px !important; font-weight: 600 !important; margin: 0 !important; line-height: 1.3 !important; }
+        .card-profile-wrapper { display: flex; align-items: center; gap: 15px; margin-bottom: 8px; }
+        .executive-avatar { width: 55px; height: 55px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(56, 191, 125, 0.4); background: #f7fafc; }
+        .executive-avatar-icon { width: 55px; height: 55px; border-radius: 50%; background: rgba(56, 191, 125, 0.1); color: #38bf7d; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid rgba(56, 191, 125, 0.3); }
+        .name-designation-container { display: flex; flex-direction: column; justify-content: center; }
+        .card-designation-sub { display: block !important; font-size: 14px !important; color: #5a6578 !important; font-weight: 500 !important; line-height: 1.3 !important; }
+        .card-divider-line { border-bottom: 1px solid #edf2f7 !important; margin: 15px 0 !important; width: 100%; }
+        .data-line { font-size: 14.5px !important; margin-bottom: 12px !important; line-height: 1.5 !important; display: block !important; width: 100%; }
+        .label-wrapper { display: flex !important; align-items: center !important; color: #5a6578 !important; font-weight: 700 !important; margin-bottom: 4px !important; }
+        .label-wrapper i { color: #38bf7d !important; width: 18px; text-align: center; margin-right: 6px; }
+        .info-value { color: #2d3748 !important; font-weight: 600 !important; padding-left: 24px !important; display: block !important; white-space: normal !important; }
+        
+        /* 🊟 কমা স্প্লিটেড ভ্যালু লিস্ট আইটেম স্টাইল */
+        .comma-list-block { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+        .comma-list-item { display: block; background: rgba(56,191,125,0.06); padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(56,191,125,0.12); width: fit-content; font-size: 13.5px; }
+        .admin-bio-line .comma-list-item { background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); color: #ffffff; }
+
+        .badge-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; margin-bottom: 4px; }
+        .dept-badge-container { display: flex !important; justify-content: center !important; width: 100% !important; margin-top: 6px !important; }
+        .geo-badge, .dept-title-badge { background: rgba(26, 74, 52, 0.08) !important; color: #1a4a34 !important; border: 1px solid rgba(26, 74, 52, 0.2) !important; font-size: 12px !important; font-weight: 700 !important; padding: 4px 10px !important; border-radius: 6px !important; text-transform: uppercase; }
+        .geo-badge.offline-badge { background: rgba(239, 68, 68, 0.1) !important; color: #ef4444 !important; border: 1px solid rgba(239, 68, 68, 0.3) !important; }
+        .remarks-paragraph-box { display: flex !important; align-items: flex-start !important; gap: 10px !important; background: rgba(56, 191, 125, 0.08) !important; border: 1px solid rgba(56, 191, 125, 0.2) !important; border-radius: 10px !important; padding: 12px !important; margin-top: 12px !important; width: 100%; box-sizing: border-box; }
+        .remarks-paragraph-box i { color: #38bf7d !important; margin-top: 3px !important; }
+        .remarks-content-wrapper { display: flex; flex-direction: column; gap: 4px; }
+        .remarks-label { font-size: 12px !important; color: #5a6578 !important; font-weight: 700 !important; text-transform: uppercase; }
+        .remarks-value { font-size: 14px !important; color: #2d3748 !important; font-weight: 600 !important; line-height: 1.5 !important; white-space: normal !important; }
+        .meta-data-box { flex-grow: 1 !important; display: flex; flex-direction: column; justify-content: flex-start; }
+        .footer-buttons { display: inline-flex !important; gap: 12px !important; align-items: center !important; margin-left: auto !important; } 
+        .premium-msg-btn { background: transparent !important; border: none !important; display: inline-flex !important; align-items: center; transition: transform 0.2s; cursor: pointer; margin: 0 !important; padding: 0 !important;}
+        .premium-msg-btn i { font-size: 24px !important; margin: 0 !important; padding: 0 !important; }
+        .premium-msg-btn i.fa-facebook-messenger { color: #0084ff !important; }
+        .premium-msg-btn i.fa-whatsapp { color: #25d366 !important; }
+        .premium-msg-btn i.fa-facebook { color: #1877f2 !important; }
+        .premium-msg-btn i.fa-envelope { color: #ea4335 !important; } 
+        .premium-msg-btn i.fa-link { color: #718096 !important; }
+        .premium-msg-btn:hover { transform: scale(1.15); }
+        .premium-msg-btn.disabled { opacity: 0.15 !important; pointer-events: none; }
+        #premium-live-database-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #0f2b1d, #1a4a34); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 99999; }
+        .glowing-pulse-dots { display: flex; gap: 10px; margin-top: 20px; }
+        .glowing-pulse-dots div { width: 14px; height: 14px; background: #38bf7d; border-radius: 50%; animation: pulseLoading 1.2s infinite ease-in-out; }
+        .glowing-pulse-dots div:nth-child(2) { animation-delay: 0.2s; }
+        .glowing-pulse-dots div:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes pulseLoading { 0%, 100% { transform: scale(0.4); opacity: 0.4; } 50% { transform: scale(1.1); opacity: 1; filter: drop-shadow(0 0 10px #38bf7d); } }
+        
+        .admin-support-btn { background: transparent; border: none; color: #ffffff; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .admin-support-btn:hover { transform: scale(1.15); color: #38bf7d; }
+        
+        .admin-bio-author-card { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; padding: 25px !important; width: 100%; color: #ffffff !important; text-align: center; position: relative; box-sizing: border-box; }
+        .admin-bio-avatar-wrap { position: relative; width: 100px; height: 100px; margin: 0 auto 15px auto; }
+        .admin-bio-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid #38bf7d; box-shadow: 0 6px 15px rgba(0,0,0,0.15); }
+        .admin-bio-fallback-icon { width: 100%; height: 100%; border-radius: 50%; background: rgba(255,255,255,0.15); color: #38bf7d; display: flex; align-items: center; justify-content: center; font-size: 45px; border: 3px solid #38bf7d; }
+        .admin-bio-author-card h3 { font-size: 22px !important; color: #ffffff !important; font-weight: 700 !important; margin: 0 0 4px 0 !important; }
+        .admin-bio-designation { font-size: 14px; color: rgba(255,255,255,0.85); font-weight: 500; display: block; margin-bottom: 15px; font-style: italic; }
+        .admin-bio-details-grid { text-align: left; background: rgba(0, 0, 0, 0.15); border-radius: 12px; padding: 15px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 12px; }
+        .admin-bio-line { display: flex; flex-direction: column; gap: 4px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px; width: 100%; box-sizing: border-box; }
+        .admin-bio-line:last-child { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+        .admin-bio-label-row { display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,0.75); font-weight: 500; }
+        .admin-bio-label-row i { color: #38bf7d; width: 16px; text-align: center; }
+        .admin-bio-val-row { color: #ffffff; font-weight: 600; padding-left: 24px; font-size: 14.5px; white-space: normal; }
+        .admin-bio-social-links { display: flex; justify-content: center; gap: 12px; }
+        .admin-bio-social-links a { width: 38px; height: 38px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffffff !important; font-size: 16px; transition: all 0.2s; text-decoration: none; }
+        .admin-bio-social-links a:hover { transform: translateY(-2px); background: #38bf7d; box-shadow: 0 4px 12px rgba(56,191,125,0.3); }
+        .admin-bio-social-links a i { color: inherit !important; }
+        .admin-bio-id-tag { position: absolute; top: 12px; left: 12px; background: #38bf7d; color: #ffffff; padding: 3px 10px; font-weight: 700; border-radius: 12px; font-size: 11px; z-index: 5; }
+
+        .ps-search-premium-card { background: rgba(26, 74, 52, 0.45) !important; backdrop-filter: blur(12px) !important; -webkit-backdrop-filter: blur(12px) !important; border: 1.5px solid rgba(255, 255, 255, 0.25) !important; border-radius: 20px !important; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35) !important; padding: 25px 35px !important; margin: 15px auto; width: 100%; max-width: 520px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #ffffff !important; }
+        .ps-display-label-row { font-size: 19px !important; font-weight: 600 !important; color: rgba(255, 255, 255, 0.9) !important; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+        .ps-display-label-row span.val { color: #ffca28 !important; font-weight: 700 !important; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .ps-address-feed-badge { background: rgba(255, 255, 255, 0.15) !important; color: #ffffff !important; border: 1px solid rgba(255, 255, 255, 0.3) !important; padding: 6px 15px; border-radius: 8px; font-size: 15px !important; font-weight: 700 !important; letter-spacing: 0.3px !important; width: fit-content; text-transform: none; display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+
+        .credits-footer { text-align: center !important; color: #ffffff !important; font-size: 15.5px !important; padding: 20px 15px; font-weight: 700 !important; letter-spacing: 0.2px !important; width: 100%; max-width: 800px; box-sizing: border-box; margin: 30px auto 0 auto !important; border-top: 1px solid rgba(255, 255, 255, 0.15); display: block !important; clear: both !important; text-shadow: 0 2px 4px rgba(0,0,0,0.25); }
+    </style>
+</head>
+<body>
+<div id="premium-live-database-loader"><img src="logo.png" alt="SFC Logo" style="height: 55px; filter: brightness(0) invert(1);" onerror="this.src='https://steadfast.com.bd/tassets/images/logo.png'"><div class="glowing-pulse-dots"><div></div><div></div><div></div></div></div>
+<div class="bg-video-wrapper" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;"><video autoplay loop muted playsinline style="width: 100%; height: 100%; object-fit: cover;"><source src="anmiated.mp4" type="video/mp4"></video></div>
+<div class="video-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></div>
+<div class="old-notices-full-overlay" id="oldNoticesOverlayPortal"><div class="old-notices-container"><div class="old-notice-header-bar"><h2 style="color: #ffffff; margin: 0;"><i class="fas fa-history"></i> Notice Board History</h2><button onclick="toggleOldNoticesPortal(false)" style="background: #ef4444; border: none; color: #ffffff; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;">Close Board</button></div><div style="margin-bottom: 20px;"><input type="text" id="noticeInternalSearch" placeholder="Search notice by Title, Sender, or Date..." onkeyup="filterNoticeBoardHistory()" style="width: 100%; padding: 12px; border-radius: 10px; border: none; outline: none; font-weight: 600; font-size: 15px;"></div><div id="oldNoticesCardsRoot"></div></div></div>
+
+<div class="profile-modal-full-blur-overlay" id="myProfileModalPortal" onclick="closeMyProfileModal(event)">
+    <div class="profile-modal-scrollable-container">
+        <div class="admin-bio-author-card" onclick="event.stopPropagation()">
+            <button onclick="document.getElementById('myProfileModalPortal').style.display='none'" style="position:absolute; top:12px; right:12px; background:transparent; border:none; color:rgba(255,255,255,0.6); font-size:18px; cursor:pointer; z-index:10;"><i class="fas fa-times"></i></button>
+            <div class="admin-bio-id-tag" id="modalAdminIdTag">ID: #---</div>
+            <div class="admin-bio-avatar-wrap" id="modalAdminAvatarWrap">
+                <div class="admin-bio-fallback-icon"><i class="fas fa-user-shield"></i></div>
+            </div>
+            <h3 id="modalAdminName">User Profile</h3>
+            <span class="admin-bio-designation" id="modalAdminDesignation">Verified Executive</span>
+            
+            <div class="admin-bio-details-grid" id="modalDynamicDataBoxPortal"></div>
+            <div class="admin-bio-social-links" id="modalAdminSocials"></div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-container" id="dashboardMainContainerFrameSlot">
+    <div class="portal-header">
+        <div class="brand-info"><h2>SteadFast Courier Limited Information Portal</h2><div class="subtitle">(For customer care executive purposes only.)</div></div>
+        <div class="header-right-group">
+            <button class="admin-support-btn" id="adminSupportBtnSlot" onclick="toggleAdminSupportView()" title="Admin Support Chat Box"><i class="fas fa-comments"></i></button>
+            <button class="header-notice-recovery-bell-btn" id="headerNoticeRecoveryTriggerSlot" onclick="changeNoticeBoxDisplayState(true)" title="Show/Unhide Live Notice Board"><i class="fas fa-bell"></i></button>
+            
+            <div class="dashboard-logo-center">
+                <a href="https://admin.packzy.com/admin/login" target="_blank" title="Go to Packzy Admin Login">
+                    <img src="logo.png" alt="SteadFast Courier Logo" onerror="this.onerror=null; this.src='https://steadfast.com.bd/tassets/images/logo.png';">
+                </a>
+            </div>
+            
+            <div class="counter-badge" id="totalCountBadge">Total: 0</div>
+            
+            <div class="user-profile-menu-container">
+                <button class="user-profile-trigger-avatar-btn" onclick="toggleProfileDropdownMenu(event)" title="Account Options">
+                    <img id="headerUserAvatarNode" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2338bf7d'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" alt="Profile">
+                    <span class="profile-id-sub-text" id="headerAdminIdSubText">ID: ---</span>
+                </button>
+                <div class="profile-premium-dropdown-box" id="profileActionDropdownPortal">
+                    <button onclick="openMyProfileModalPortal()"><i class="fas fa-user-circle"></i> View Profile</button>
+                    <button class="logout-danger-item" onclick="executeSecureSessionLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="allInterfaceMainWrapperSections">
+        <div class="live-notice-container-outer" id="noticeOuterBoxContainerSlot">
+            <div class="notice-left-yellow-icon" id="noticeBellAbsoluteIcon"><i class="fas fa-bell"></i></div>
+            <div class="live-notice-wrapper-box" id="liveNoticeDynamicBox" style="display: none;"><div class="notice-dynamic-content"><h4 id="liveNoticeTitle">Loading Live Notice...</h4><p id="liveNoticeMsg"></p><div class="notice-footer-nav-bar"><div class="notice-nav-action-btns-group"><button class="notice-nav-btn" onclick="navigateLiveNoticeManualSlot(-1)" title="Previous Notice"><i class="fas fa-chevron-left"></i> Prev</button><button class="notice-nav-btn" onclick="navigateLiveNoticeManualSlot(1)" title="Next Notice">Next <i class="fas fa-chevron-right"></i></button></div><span class="notice-meta-sub" id="liveNoticeMeta"></span></div></div><div class="notice-menu-container"><button class="notice-action-dots-btn" onclick="toggleNoticeActionDropdownMenu(event)" title="Notice Actions"><i class="fas fa-ellipsis-v"></i></button><div class="notice-dropdown-menu" id="noticeActionDropdownMenuSlot"><button onclick="toggleOldNoticesPortal(true); closeNoticeDropdownDirectly();"><i class="fas fa-history"></i> Notice History</button><button onclick="changeNoticeBoxDisplayState(false); closeNoticeDropdownDirectly();" style="color: #ef4444;"><i class="fas fa-eye-slash"></i> Hide Notice Box</button></div></div></div>
+        </div>
+        <div class="warning-notification-bar"><div class="warning-marquee-container"><i class="fas fa-exclamation-triangle warning-pulse-icon"></i><span><strong>WARNING:</strong> Please Do not share any of this information. (অনুগ্রহ করে এই তথ্যগুলো কারো সাথে শেয়ার করবেন না)</span></div></div>
+        
+        <div class="tabs-container" id="dynamicTabsRoot"></div>
+        
+        <div class="filter-grid" id="filterGridElement">
+            <div class="search-wrapper"><i class="fas fa-search"></i><input type="text" id="liveSearch" placeholder="এখানে এড্রেস লিখুন" onkeyup="executeAdvancedFilter()"></div>
+            <select id="zoneFilter" onchange="executeAdvancedFilter()"><option value="">All Zones</option></select>
+            <select id="districtFilter" onchange="changeDistrictFilter()"><option value="">All Districts</option></select>
+            <select id="divisionFilter" onchange="executeAdvancedFilter()"><option value="">All Divisions</option></select>
+            <select id="deptFilter" style="display:none;" onchange="executeAdvancedFilter()"><option value="">All Departments</option></select>
+        </div>
+    </div>
+    
+    <div class="hubs-display-grid" id="hubsRootGrid"></div>
+    <div class="credits-footer">সংশ্লিষ্ট ওয়েবসাইটের ব্রাঞ্চ ও ওয়্যারহাউজের তথ্য সংগ্রহ করেছেন মোঃ ওয়াজেদ আলী (৩৭১৯)</div>
+</div>
+
+<script>
+    // 🔐 মূল Apps Script URL
+    const scriptURL = 'https://script.google.com/macros/s/AKfycby7buCHBfF1k2SUS1zsKR4atFtq6XZi0LOgyY5Vuen4flTrBqD1LYkig234FxAzSsdV/exec'; 
+    
+    let globalFullDatabase = {}; let activeTabKey = ''; let liveNoticeArray = []; let currentNoticeIndex = 0; let noticeRotationTimer = null;
+    let isAdminSupportActive = false;
+
+    let inactivityTimer;
+    function resetInactivityTimeoutEngine() {
+        clearTimeout(inactivityTimer);
+        inactivityTimer = setTimeout(() => { executeSecureSessionLogout(); }, 3600000); 
+    }
+    window.onload = resetInactivityTimeoutEngine;
+    window.onmousemove = resetInactivityTimeoutEngine;
+    window.onmousedown = resetInactivityTimeoutEngine;
+    window.ontouchstart = resetInactivityTimeoutEngine;
+    window.onclick = resetInactivityTimeoutEngine;
+    window.onkeydown = resetInactivityTimeoutEngine;
+    window.addEventListener('scroll', resetInactivityTimeoutEngine, true);
+
+    // ⚡ ফিক্সড রিয়েল-টাইম JSONP লগআউট মেকানিজম
+    function executeSecureSessionLogout() {
+        const avatarBox = document.getElementById("profileActionDropdownPortal");
+        if(avatarBox) avatarBox.style.display = "none";
+        
+        var loggedAdminId = localStorage.getItem("sfc_logged_admin_id") || "";
+        
+        if(scriptURL && loggedAdminId) {
+            // ইন্সট্যান্ট JSONP ব্যাকগ্রাউন্ড রিকোয়েস্ট (নো CORS এরর)
+            const logoutScriptTag = document.createElement('script');
+            logoutScriptTag.src = scriptURL + '?action=logout&adminId=' + encodeURIComponent(loggedAdminId) + '&callback=handleTrackingSyncResponse&ts=' + new Date().getTime();
+            document.body.appendChild(logoutScriptTag);
+        }
+        
+        localStorage.removeItem("sfc_merchant_logged_session"); 
+        localStorage.removeItem("sfc_logged_admin_id");
+        
+        // ১ সেকেন্ড ডিলে দিয়ে পেজ রিডাইরেক্ট যাতে ডাটা শিটে যাওয়ার পর্যাপ্ত সময় পায়
+        setTimeout(() => { window.location.replace("login"); }, 1000);
+    }
+
+    // ⚡ ফিক্সড রিয়েল-টাইম JSONP লগইন মেকানিজম (যা ইন্সট্যান্ট কাজ করবে)
+    function executeSecureLoginTrackingSync() {
+        var loggedAdminId = localStorage.getItem("sfc_logged_admin_id") || "";
+        var alreadySynced = sessionStorage.getItem("sfc_login_tracked_this_session");
+        
+        if(scriptURL && loggedAdminId && alreadySynced !== "true") {
+            const loginScriptTag = document.createElement('script');
+            loginScriptTag.src = scriptURL + '?action=login&adminId=' + encodeURIComponent(loggedAdminId) + '&callback=handleTrackingSyncResponse&ts=' + new Date().getTime();
+            document.body.appendChild(loginScriptTag);
+            sessionStorage.setItem("sfc_login_tracked_this_session", "true");
+        }
+    }
+
+    // ট্র্যাকিং কলব্যাকের জন্য ব্লাঙ্ক হ্যান্ডলার
+    function handleTrackingSyncResponse(res) { console.log("Tracking Log Sync Status:", res); }
+
+    function parseCommaSeparatedValues(key, val) {
+        if (val === undefined || val === null || val.toString().trim() === '') return '';
+        let lowerKey = key.toLowerCase();
+        let valStr = val.toString().trim();
+        
+        if (lowerKey.includes('remarks') || lowerKey.includes('note') || lowerKey.includes('comment')) {
+            return `<span>${valStr}</span>`;
+        }
+        
+        if (lowerKey.includes('contact') || lowerKey.includes('phone') || lowerKey.includes('number') || lowerKey.includes('নাম্বার') || lowerKey.includes('ip') || lowerKey.includes('manager') || lowerKey.includes('charge')) {
+            if (valStr.includes(',')) {
+                let items = valStr.split(',');
+                let blocksHtml = '<div class="comma-list-block">';
+                items.forEach(item => {
+                    let cleanItem = item.trim();
+                    if(cleanItem) {
+                        if ((lowerKey.includes('contact') || lowerKey.includes('phone') || lowerKey.includes('number')) && /^\d+$/.test(cleanItem) && !cleanItem.startsWith('0') && cleanItem.length >= 9) {
+                            cleanItem = '0' + cleanItem;
+                        }
+                        blocksHtml += `<span class="comma-list-item">${cleanItem}</span>`;
+                    }
+                });
+                blocksHtml += '</div>';
+                return blocksHtml;
+            } else {
+                if ((lowerKey.includes('contact') || lowerKey.includes('phone') || lowerKey.includes('number')) && /^\d+$/.test(valStr) && !valStr.startsWith('0') && valStr.length >= 9) {
+                    valStr = '0' + valStr;
+                }
+            }
+        }
+        return `<span>${valStr}</span>`;
+    }
+
+    function getIconByKey(key) {
+        let l = key.toLowerCase();
+        if (l.includes('contact') || l.includes('phone') || l.includes('নাম্বার')) return 'fas fa-phone-alt';
+        if (l.includes('ip')) return 'fas fa-network-wired';
+        if (l.includes('zonal')) return 'fas fa-user-shield';
+        if (l.includes('manager') || l.includes('in-charge')) return 'fas fa-user-tie';
+        if (l.includes('designation') || l.includes('post') || l.includes('department')) return 'fas fa-id-card';
+        if (l.includes('remarks') || l.includes('note') || l.includes('comment')) return 'fas fa-comment-dots';
+        return 'fas fa-info-circle';
+    }
+
+    function loadPortalDashboard() {
+        let loggedAdminId = localStorage.getItem("sfc_logged_admin_id") || "N/A";
+        document.getElementById("headerAdminIdSubText").innerText = "ID: #" + loggedAdminId;
+        
+        // ড্যাশবোর্ড লোড হওয়ামাত্রই লগইন ডাটা শিটে পুশ করা হচ্ছে
+        executeSecureLoginTrackingSync();
+
+        const cachedData = localStorage.getItem('sfc_portal_cache');
+        if (cachedData) {
+            try { globalFullDatabase = JSON.parse(cachedData); syncHeaderProfileAvatarPic(); generateDynamicTabs(); initNoticeEngineSystem(); removePremiumLiveLoaderLayer(); } catch (e) { localStorage.removeItem('sfc_portal_cache'); }
+        }
+        if(scriptURL && scriptURL.startsWith('http')) {
+            const dynamicScriptTag = document.createElement('script');
+            dynamicScriptTag.src = scriptURL + '?callback=handleLiveDatabaseResponse&ts=' + new Date().getTime();
+            document.body.appendChild(dynamicScriptTag);
+        }
+    }
+
+    function handleLiveDatabaseResponse(data) {
+        if(data && typeof data === 'object') {
+            globalFullDatabase = data; localStorage.setItem('sfc_portal_cache', JSON.stringify(data));
+            syncHeaderProfileAvatarPic(); generateDynamicTabs(); initNoticeEngineSystem(); removePremiumLiveLoaderLayer();
+            if(isAdminSupportActive) renderAdminSupportPage();
+        }
+    }
+
+    function syncHeaderProfileAvatarPic() {
+        let loggedAdminId = localStorage.getItem("sfc_logged_admin_id");
+        if (!loggedAdminId) return;
+        let execKey = Object.keys(globalFullDatabase).find(k => k.toLowerCase().includes('executive') || k.toLowerCase().includes('contact') || k.toLowerCase().includes('info'));
+        if(execKey && globalFullDatabase[execKey].data) {
+            let userMatch = globalFullDatabase[execKey].data.find(item => {
+                let idKey = Object.keys(item).find(k => k.toLowerCase().includes('id'));
+                return idKey && item[idKey].toString().trim() === loggedAdminId.toString().trim();
+            });
+            if(userMatch) {
+                let imgKey = Object.keys(userMatch).find(k => k.toLowerCase().includes('image') || k.toLowerCase().includes('photo'));
+                if(imgKey && userMatch[imgKey]) {
+                    document.getElementById("headerUserAvatarNode").src = userMatch[imgKey].toString().trim();
+                }
+            }
+        }
+    }
+
+    function removePremiumLiveLoaderLayer() { const loader = document.getElementById('premium-live-database-loader'); const mainUI = document.getElementById('dashboardMainContainerFrameSlot'); if (loader) loader.remove(); if (mainUI) mainUI.style.display = 'block'; }
+    function initNoticeEngineSystem() { let noticeKey = Object.keys(globalFullDatabase).find(k => k.toLowerCase().includes('notice') || k.toLowerCase().includes('নোটিশ')); if (!noticeKey || !globalFullDatabase[noticeKey].data) { document.getElementById("noticeOuterBoxContainerSlot").style.display = "none"; document.getElementById("headerNoticeRecoveryTriggerSlot").style.display = "none"; return; } let noticeData = globalFullDatabase[noticeKey].data; liveNoticeArray = noticeData.filter(item => { return (item["Timeline"] || item["Timeline/Category"] || item["Category"] || "").toString().trim().toLowerCase() === 'live'; }); const isNoticeHidden = localStorage.getItem('sfc_notice_hidden_state') === 'true'; if (liveNoticeArray && liveNoticeArray.length > 0) { if (!isNoticeHidden) { document.getElementById("liveNoticeDynamicBox").style.display = "flex"; document.getElementById("noticeBellAbsoluteIcon").style.display = "flex"; } currentNoticeIndex = 0; renderSingleLiveNoticeSlot(); if (liveNoticeArray.length > 1) { resetNoticeIntervalEngineTimer(); } else { if (noticeRotationTimer) clearInterval(noticeRotationTimer); } } else { document.getElementById("noticeOuterBoxContainerSlot").style.display = "none"; } buildNoticeBoardHistoryMarkup(noticeData); }
+    function resetNoticeIntervalEngineTimer() { if (noticeRotationTimer) clearInterval(noticeRotationTimer); noticeRotationTimer = setInterval(() => { if(liveNoticeArray && liveNoticeArray.length > 1) { currentNoticeIndex = (currentNoticeIndex + 1) % liveNoticeArray.length; renderSingleLiveNoticeSlot(); } }, 30000); }
+    function navigateLiveNoticeManualSlot(direction) { if (!liveNoticeArray || liveNoticeArray.length === 0) return; currentNoticeIndex = (currentNoticeIndex + direction + liveNoticeArray.length) % liveNoticeArray.length; renderSingleLiveNoticeSlot(); resetNoticeIntervalEngineTimer(); }
+    function renderSingleLiveNoticeSlot() { if (!liveNoticeArray || liveNoticeArray.length === 0 || !liveNoticeArray[currentNoticeIndex]) return; let notice = liveNoticeArray[currentNoticeIndex]; document.getElementById("liveNoticeTitle").innerText = notice["Title"] || "Notice"; document.getElementById("liveNoticeMsg").innerText = notice["Message"] || ""; document.getElementById("liveNoticeMeta").innerText = `${notice["Publisher"] || "Admin"} | ${notice["Publish Date"] || ""}`; }
+    function changeNoticeBoxDisplayState(visible) { if (visible) { document.getElementById("liveNoticeDynamicBox").style.display = "flex"; document.getElementById("noticeBellAbsoluteIcon").style.display = "flex"; localStorage.setItem('sfc_notice_hidden_state', 'false'); } else { document.getElementById("liveNoticeDynamicBox").style.display = "none"; document.getElementById("noticeBellAbsoluteIcon").style.display = "none"; localStorage.setItem('sfc_notice_hidden_state', 'true'); } }
+    
+    function toggleNoticeActionDropdownMenu(event) { event.stopPropagation(); const menu = document.getElementById("noticeActionDropdownMenuSlot"); if(menu) menu.style.display = (menu.style.display === "block") ? "none" : "block"; }
+    function closeNoticeDropdownDirectly() { const menu = document.getElementById("noticeActionDropdownMenuSlot"); if(menu) menu.style.display = "none"; }
+    
+    function toggleProfileDropdownMenu(event) {
+        event.stopPropagation();
+        const pMenu = document.getElementById("profileActionDropdownPortal");
+        if(pMenu) pMenu.style.display = (pMenu.style.display === "block") ? "none" : "block";
+    }
+
+    window.onclick = function() { 
+        const menu = document.getElementById("noticeActionDropdownMenuSlot"); if(menu) menu.style.display = "none"; 
+        const pMenu = document.getElementById("profileActionDropdownPortal"); if(pMenu) pMenu.style.display = "none";
+    };
+
+    function toggleOldNoticesPortal(show) { document.getElementById("oldNoticesOverlayPortal").style.display = show ? "block" : "none"; }
+    function buildNoticeBoardHistoryMarkup(allNotices) { const root = document.getElementById("oldNoticesCardsRoot"); if(!root || !allNotices) return; root.innerHTML = ""; allNotices.forEach(notice => { const card = document.createElement("div"); card.className = "old-notice-card-row"; card.innerHTML = `<h4>${notice["Title"] || "Notice"}</h4><p>${notice["Message"] || ""}</p><span style="font-size:12px; color:#718096; display:block; margin-top:8px;">${notice["Publisher"] || "Admin"} | ${notice["Publish Date"] || ""}</span>`; root.appendChild(card); }); }
+    function filterNoticeBoardHistory() { let searchVal = document.getElementById("noticeInternalSearch").value.toLowerCase().trim(); let rows = document.querySelectorAll(".old-notice-card-row"); rows.forEach(row => { row.style.display = row.innerText.toLowerCase().includes(searchVal) ? "block" : "none"; }); }
+     
+    function openMyProfileModalPortal() {
+        let loggedAdminId = localStorage.getItem("sfc_logged_admin_id");
+        if(!loggedAdminId) { alert("Session Error: Admin ID not found."); return; }
+        
+        document.getElementById("modalAdminIdTag").innerText = "ID: #" + loggedAdminId;
+        let dynamicContainer = document.getElementById("modalDynamicDataBoxPortal");
+        dynamicContainer.innerHTML = ""; 
+        
+        let execKey = Object.keys(globalFullDatabase).find(k => k.toLowerCase().includes('executive') || k.toLowerCase().includes('contact') || k.toLowerCase().includes('info'));
+        let adminItem = null;
+        if (execKey && globalFullDatabase[execKey].data) { 
+            adminItem = globalFullDatabase[execKey].data.find(item => { 
+                let idKey = Object.keys(item).find(k => k.toLowerCase().includes('id')); 
+                return idKey && item[idKey].toString().trim() === loggedAdminId.toString().trim(); 
+            }); 
+        }
+        
+        if(adminItem) {
+            let nameKey = Object.keys(adminItem).find(k => k.toLowerCase().includes('name')) || Object.keys(adminItem)[0];
+            let desKey = Object.keys(adminItem).find(k => k.toLowerCase().includes('designation'));
+            let imageKey = Object.keys(adminItem).find(k => k.toLowerCase().includes('image') || k.toLowerCase().includes('photo'));
+            let linkColumns = Object.keys(adminItem).filter(k => k.toLowerCase().includes('link') || k.toLowerCase() === 'messenger' || k.toLowerCase() === 'facebook' || k.toLowerCase() === 'whatsapp' || k.toLowerCase().includes('mail'));
+
+            document.getElementById("modalAdminName").innerText = adminItem[nameKey] || "SFC Insider User";
+            document.getElementById("modalAdminDesignation").innerText = desKey ? (adminItem[desKey] || "Executive") : "Executive";
+            
+            let itemImage = imageKey ? adminItem[imageKey].toString().trim() : "";
+            let avatarWrap = document.getElementById("modalAdminAvatarWrap");
+            if(itemImage) {
+                avatarWrap.innerHTML = `<img src="${itemImage}" class="admin-bio-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="admin-bio-fallback-icon" style="display:none;"><i class="fas fa-user-shield"></i></div>`;
+            } else {
+                avatarWrap.innerHTML = `<div class="admin-bio-fallback-icon"><i class="fas fa-user-shield"></i></div>`;
+            }
+            
+            Object.keys(adminItem).forEach(key => {
+                let lowerKey = key.toLowerCase();
+                if(key !== nameKey && key !== desKey && key !== imageKey && !linkColumns.includes(key)) {
+                    let rawVal = adminItem[key];
+                    if (rawVal !== undefined && rawVal !== null && rawVal.toString().trim() !== '') {
+                        let parsedValueHtml = parseCommaSeparatedValues(key, rawVal);
+                        let rowHtml = `
+                            <div class="admin-bio-line">
+                                <div class="admin-bio-label-row">
+                                    <i class="${getIconByKey(key)}"></i>
+                                    <strong>${key}:</strong>
+                                </div>
+                                <div class="admin-bio-val-row">${parsedValueHtml}</div>
+                            </div>`;
+                        dynamicContainer.innerHTML += rowHtml;
+                    }
+                }
+            });
+            
+            let fbLink = "#", waLink = "#";
+            Object.keys(adminItem).forEach(k => { 
+                if(k.toLowerCase().includes('facebook')) fbLink = adminItem[k]; 
+                if(k.toLowerCase().includes('whatsapp')) waLink = adminItem[k]; 
+            });
+            document.getElementById("modalAdminSocials").innerHTML = `<a href="${fbLink}" target="_blank" title="Facebook"><i class="fab fa-facebook-f"></i></a><a href="${waLink}" target="_blank" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>`;
+        } else {
+            dynamicContainer.innerHTML = `<div style="text-align:center; color:#ff4d4d; font-size:14px; font-weight:600; width:100%;">Profile details missing in Executive sheet.</div>`;
+            document.getElementById("modalAdminSocials").innerHTML = "";
+        }
+        document.getElementById("myProfileModalPortal").style.display = "flex";
+    }
+
+    function closeMyProfileModal(event) { document.getElementById("myProfileModalPortal").style.display = "none"; }
+
+    function generateDynamicTabs() {
+        const tabsRoot = document.getElementById("dynamicTabsRoot"); if(!tabsRoot) return; tabsRoot.innerHTML = ""; let keys = Object.keys(globalFullDatabase); let renderedAny = false;
+        keys.forEach((key) => {
+            if (key.toLowerCase().includes('notice') || key.toLowerCase().includes('নোটিশ') || key.toLowerCase().trim() === 'users') return;
+            let sheetInfo = globalFullDatabase[key]; const btn = document.createElement("button");
+            btn.className = "tab-btn" + ((activeTabKey === key || (!activeTabKey && !renderedAny)) ? " active" : ""); btn.id = `tab-${key}`; btn.setAttribute("onclick", `switchTab('${key}')`);
+            let iconClass = 'fas fa-folder'; let keyLower = key.toLowerCase().trim();
+            
+            if (keyLower.includes('ps') || keyLower.includes('police') || keyLower.includes('থানা')) iconClass = 'fas fa-shield-halved';
+            else if (keyLower.includes('hub') || keyLower.includes('হাব')) iconClass = 'fas fa-map-marker-alt';
+            else if (keyLower.includes('warehouse') || keyLower.includes('ওয়্যারহাউস')) iconClass = 'fas fa-warehouse';
+            else if (keyLower.includes('customer') || keyLower.includes('cc') || keyLower.includes('কেয়ার')) iconClass = 'fas fa-headset';
+            else if (keyLower.includes('contact') || keyLower.includes('important') || keyLower.includes('executive') || keyLower.includes('ইনফো')) iconClass = 'fas fa-star';
+            else if (keyLower.includes('calculator') || keyLower.includes('charge') || keyLower.includes('ক্যালকুলেটর')) iconClass = 'fas fa-calculator';
+            btn.innerHTML = `<i class="${iconClass}"></i> ${sheetInfo.displayName || key}`; tabsRoot.appendChild(btn);
+            if(!activeTabKey && !renderedAny) activeTabKey = key; renderedAny = true;
+        }); if(!isAdminSupportActive) switchTab(activeTabKey);
+    }
+
+    function switchTab(tabKey) {
+        if (!globalFullDatabase[tabKey] || tabKey.toLowerCase().trim() === 'users') return; activeTabKey = tabKey;
+        isAdminSupportActive = false; document.getElementById("adminSupportBtnSlot").innerHTML = '<i class="fas fa-comments"></i>';
+        document.getElementById("allInterfaceMainWrapperSections").style.display = 'block';
+        
+        let filterGrid = document.getElementById('filterGridElement'); 
+        let gridDisplayElement = document.getElementById('hubsRootGrid');
+        let isContactTab = activeTabKey.toLowerCase().includes('contact') || activeTabKey.toLowerCase().includes('important') || activeTabKey.toLowerCase().includes('executive') || activeTabKey.toLowerCase().includes('info');
+        let isPsSearchTab = activeTabKey.toLowerCase().includes('ps') || activeTabKey.toLowerCase().includes('police') || activeTabKey.toLowerCase().includes('থানা');
+        
+        document.getElementById('liveSearch').value = "";
+
+        if (filterGrid) {
+            if (isPsSearchTab) {
+                filterGrid.style.display = 'grid';
+                filterGrid.className = 'filter-grid';
+                filterGrid.style.gridTemplateColumns = '1fr';
+                if(gridDisplayElement) gridDisplayElement.className = 'hubs-display-grid ps-center-mode'; 
+                document.getElementById('liveSearch').placeholder = "এখানে এড্রেস লিখুন";
+                document.getElementById('zoneFilter').style.display = 'none'; 
+                document.getElementById('districtFilter').style.display = 'none'; 
+                document.getElementById('divisionFilter').style.display = 'none'; 
+                document.getElementById('deptFilter').style.display = 'none';
+            } else {
+                if(gridDisplayElement) gridDisplayElement.className = 'hubs-display-grid'; 
+                if (isContactTab) {
+                    filterGrid.style.display = 'grid';
+                    filterGrid.className = 'filter-grid contact-mode'; 
+                    document.getElementById('liveSearch').placeholder = "Search by Name, IP, Phone, or ID...";
+                    document.getElementById('zoneFilter').style.display = 'none'; 
+                    document.getElementById('districtFilter').style.display = 'none'; 
+                    document.getElementById('divisionFilter').style.display = 'none'; 
+                    document.getElementById('deptFilter').style.display = 'block'; 
+                    populateContactDeptFilters(globalFullDatabase[activeTabKey].data);
+                } else if (activeTabKey.includes('hub') || activeTabKey.toLowerCase().includes('হাব')) {
+                    filterGrid.style.display = 'grid';
+                    filterGrid.className = 'filter-grid'; 
+                    filterGrid.style.gridTemplateColumns = '2fr 1fr 1fr 1fr';
+                    document.getElementById('liveSearch').placeholder = "Search by Name, IP, Phone, or ID...";
+                    document.getElementById('zoneFilter').style.display = 'block'; 
+                    document.getElementById('districtFilter').style.display = 'block'; 
+                    document.getElementById('divisionFilter').style.display = 'block'; 
+                    document.getElementById('deptFilter').style.display = 'none'; 
+                    populateHubDropdownFilters(globalFullDatabase[activeTabKey].data);
+                } else {
+                    filterGrid.style.display = 'grid';
+                    filterGrid.className = 'filter-grid';
+                    filterGrid.style.gridTemplateColumns = '1fr';
+                    document.getElementById('liveSearch').placeholder = "Search by Name, IP, Phone, or ID...";
+                    document.getElementById('zoneFilter').style.display = 'none'; 
+                    document.getElementById('districtFilter').style.display = 'none'; 
+                    document.getElementById('divisionFilter').style.display = 'none'; 
+                    document.getElementById('deptFilter').style.display = 'none';
+                }
+            }
+        } executeAdvancedFilter();
+    }
+    function populateContactDeptFilters(data) { const depts = new Set(); if(!data) return; data.forEach(item => { Object.keys(item).forEach(key => { if (key.toLowerCase().includes('department')) depts.add(item[key].toString().trim()); }); }); setupSelectOptions('deptFilter', depts); }
+    function populateHubDropdownFilters(data) { const zones = new Set(), districts = new Set(), divisions = new Set(); if(!data) return; data.forEach(item => { Object.keys(item).forEach(key => { let k = key.toLowerCase(); if (k === 'zone') zones.add(item[key].toString().trim()); if (k === 'district') districts.add(item[key].toString().trim()); if (k === 'division') divisions.add(item[key].toString().trim()); }); }); setupSelectOptions('zoneFilter', zones); setupSelectOptions('districtFilter', districts); setupSelectOptions('divisionFilter', divisions); }
+    function setupSelectOptions(elementId, uniqueSet) { const select = document.getElementById(elementId); if(!select) return; let currentSelectedValue = select.value; select.innerHTML = select.options[0].outerHTML; uniqueSet.forEach(val => { if(val) { const opt = document.createElement('option'); opt.value = val; opt.innerText = val; if(val === currentSelectedValue) opt.selected = true; select.appendChild(opt); } }); }
+    function changeDistrictFilter() { const districtVal = document.getElementById("districtFilter").value; if(districtVal && (activeTabKey.includes('hub') || activeTabKey.toLowerCase().includes('হাব'))) { let matchedItem = globalFullDatabase[activeTabKey].data.find(item => { let d = item[Object.keys(item).find(k => k.toLowerCase() === 'district')]; return d && d.toString().trim() === districtVal; }); if(matchedItem) { let divKey = Object.keys(matchedItem).find(k => k.toLowerCase() === 'division'); let zoneKey = Object.keys(matchedItem).find(k => k.toLowerCase() === 'zone'); if(divKey) document.getElementById("divisionFilter").value = matchedItem[divKey].toString().trim(); if(zoneKey) document.getElementById("zoneFilter").value = matchedItem[zoneKey].toString().trim(); } } executeAdvancedFilter(); }
+
+    function toggleAdminSupportView() {
+        if (isAdminSupportActive) {
+            isAdminSupportActive = false;
+            document.getElementById("adminSupportBtnSlot").innerHTML = '<i class="fas fa-comments"></i>';
+            document.getElementById("allInterfaceMainWrapperSections").style.display = 'block';
+            switchTab(activeTabKey);
+        } else {
+            isAdminSupportActive = true;
+            document.getElementById("adminSupportBtnSlot").innerHTML = '<i class="fas fa-home"></i>';
+            document.getElementById("allInterfaceMainWrapperSections").style.display = 'none';
+            renderAdminSupportPage();
+        }
+    }
+
+    function renderAdminSupportPage() {
+        const grid = document.getElementById("hubsRootGrid");
+        const counter = document.getElementById("totalCountBadge");
+        if (counter) counter.innerText = `Admin Support`;
+        if (!grid) return; grid.innerHTML = "";
+        if(grid) grid.className = 'hubs-display-grid'; 
+        let adminItem = null; let targetKey = Object.keys(globalFullDatabase).find(k => k.toLowerCase().includes('executive') || k.toLowerCase().includes('contact') || k.toLowerCase().includes('info') || k.toLowerCase().includes('ইনফো'));
+        if (targetKey && globalFullDatabase[targetKey].data) { adminItem = globalFullDatabase[targetKey].data.find(item => { let idKey = Object.keys(item).find(k => k.toLowerCase().includes('id')); return idKey && item[idKey].toString().trim() === "171"; }); }
+        let itemName = adminItem ? (adminItem[Object.keys(adminItem).find(k => k.toLowerCase().includes('name'))] || 'Md. Shapon Mia') : 'Md. Shapon Mia';
+        let designation = adminItem ? (adminItem[Object.keys(adminItem).find(k => k.toLowerCase().includes('designation'))] || 'Sr. Executive (Customer Care)') : 'Sr. Executive (Customer Care)';
+        let contactNum = adminItem ? (adminItem[Object.keys(adminItem).find(k => k.toLowerCase().includes('contact') || k.toLowerCase().includes('phone'))] || '01786899105') : '01786899105';
+        let ipAddress = adminItem ? (adminItem[Object.keys(adminItem).find(k => k.toLowerCase().includes('ip'))] || '201') : '201';
+        let workingHours = adminItem ? (adminItem[Object.keys(adminItem).find(k => k.toLowerCase().includes('hour') || k.toLowerCase().includes('time'))] || '1 PM - 10 PM') : '1 PM - 10 PM';
+        let imageKey = adminItem ? Object.keys(adminItem).find(k => k.toLowerCase().includes('image') || k.toLowerCase().includes('photo')) : null;
+        let itemImage = (adminItem && imageKey) ? adminItem[imageKey].toString().trim() : '';
+        
+        let parsedContactHtml = parseCommaSeparatedValues('contact', contactNum);
+        let parsedIpHtml = parseCommaSeparatedValues('ip', ipAddress);
+        
+        let fbLink = "#", waLink = "#"; if (adminItem) { Object.keys(adminItem).forEach(k => { if(k.toLowerCase().includes('facebook')) fbLink = adminItem[k]; if(k.toLowerCase().includes('whatsapp')) waLink = adminItem[k]; }); }
+        let avatarHtml = itemImage ? `<img src="${itemImage}" class="admin-bio-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="admin-bio-fallback-icon" style="display:none;"><i class="fas fa-user-shield"></i></div>` : `<div class="admin-bio-fallback-icon"><i class="fas fa-user-shield"></i></div>`;
+        grid.innerHTML = `<div class="admin-bio-author-card" style="background: linear-gradient(135deg, #1a4a34, #258869) !important; border: 2px solid rgba(255, 255, 255, 0.25) !important; border-radius: 20px !important; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3) !important; max-width: 380px;"><div class="admin-bio-id-tag">ID: #171</div><div class="admin-bio-avatar-wrap">${avatarHtml}</div><h3>${itemName}</h3><span class="admin-bio-designation">${designation}</span><div class="admin-bio-details-grid"><div class="admin-bio-line"><div class="admin-bio-label-row"><i class="fas fa-network-wired"></i> <strong>IP Address:</strong></div><div class="admin-bio-val-row">${parsedIpHtml}</div></div><div class="admin-bio-line"><div class="admin-bio-label-row"><i class="fas fa-phone-alt"></i> <strong>Contact:</strong></div><div class="admin-bio-val-row">${parsedContactHtml}</div></div><div class="admin-bio-line"><div class="admin-bio-label-row"><i class="fas fa-clock"></i> <strong>Working Hours:</strong></div><div class="admin-bio-val-row"><span>${workingHours}</span></div></div></div><div class="admin-bio-social-links"><a href="${fbLink}" target="_blank" title="Facebook"><i class="fab fa-facebook-f"></i></a><a href="${waLink}" target="_blank" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><a href="mailto:admin@steadfast.com.bd" title="Email Support"><i class="fas fa-envelope"></i></a></div></div>`;
+    }
+
+    function renderDashboardCards(dataset, customMatchedTokenMap = null) {
+        try {
+            if(isAdminSupportActive) return; 
+            const grid = document.getElementById("hubsRootGrid"); 
+            const counter = document.getElementById("totalCountBadge"); 
+            if(!grid) return; 
+            grid.innerHTML = ""; 
+            if(counter) counter.innerText = `Total: ${dataset.length}`;
+            
+            let isPsSearchTab = activeTabKey.toLowerCase().includes('ps') || activeTabKey.toLowerCase().includes('police') || activeTabKey.toLowerCase().includes('থানা');
+            let isContactTab = activeTabKey.toLowerCase().includes('contact') || activeTabKey.toLowerCase().includes('important') || activeTabKey.toLowerCase().includes('executive') || activeTabKey.toLowerCase().includes('info');
+            
+            if (isPsSearchTab) {
+                const searchInput = document.getElementById("liveSearch");
+                const searchVal = searchInput ? searchInput.value.trim() : "";
+                if (!searchVal) { if (counter) counter.innerText = `Total: 0`; return; }
+
+                if (!dataset || dataset.length === 0) {
+                    if (counter) counter.innerText = `Total: 0`;
+                    grid.innerHTML = `
+                        <div style="width:100%; max-width:480px; margin: 15px auto; background: rgba(239, 68, 68, 0.18); border: 1.5px solid rgba(239, 68, 68, 0.5); border-radius: 16px; padding: 25px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.25); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
+                            <i class="fas fa-circle-xmark" style="color: #ff4d4d; font-size: 36px; margin-bottom: 12px; animation: iconBlink 1.2s infinite;"></i>
+                            <h3 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 700;">No branch found for this address!</h3>
+                            <p style="color: rgba(255,255,255,0.7); margin: 6px 0 0 0; font-size: 14px;">Please try typing the correct Area or Thana name.</p>
+                        </div>`;
+                    return;
+                }
+                
+                dataset.forEach((item, index) => {
+                    let psName = item["Police Station"] || item["police_station"] || 'N/A';
+                    let branchName = item["Branch"] || item["branch"] || 'N/A';
+                    let matchedWordFeed = (customMatchedTokenMap && customMatchedTokenMap[index]) ? customMatchedTokenMap[index] : searchVal;
+                    
+                    const card = document.createElement("div");
+                    card.className = "ps-search-premium-card";
+                    card.innerHTML = `
+                        <div class="ps-display-label-row"><span>Police Station :</span><span class="val">${psName}</span></div>
+                        <div class="ps-display-label-row" style="margin-bottom: 15px;"><span>Branch Name :</span><span class="val">${branchName}</span></div>
+                        <div class="ps-address-feed-badge"><i class="fas fa-map-pin" style="color: #ffca28;"></i> Matched: ${matchedWordFeed}</div>`;
+                    grid.appendChild(card);
+                });
+                return;
+            }
+
+            if (!dataset || dataset.length === 0) { grid.innerHTML = `<div class="status-center" style="color:#fff; font-weight:600; text-align:center; width:100%;">No information found matching the criteria.</div>`; return; }
+            dataset.forEach((item, index) => {
+                try {
+                    let titleKey = Object.keys(item).find(k => k.toLowerCase().includes('name')) || Object.keys(item)[0]; let idKey = Object.keys(item).find(k => k.toLowerCase().includes('id')); let itemName = item[titleKey] || 'N/A'; let itemId = idKey ? item[idKey] : (index + 1);
+                    let itemZone = item[Object.keys(item).find(k => k.toLowerCase() === 'zone')] || ''; let itemDistrict = item[Object.keys(item).find(k => k.toLowerCase() === 'district')] || ''; let itemDivision = item[Object.keys(item).find(k => k.toLowerCase() === 'division')] || '';
+                    let imageKey = Object.keys(item).find(k => k.toLowerCase().includes('image') || k.toLowerCase().includes('photo')); let itemImage = imageKey ? item[imageKey].toString().trim() : '';
+                    
+                    const card = document.createElement("div"); card.className = "hub-premium-card"; let isOffline = (activeTabKey.includes('hub') || activeTabKey.toLowerCase().includes('হাব')) && itemZone.toString().trim().toLowerCase() === 'offline'; let dotClass = isOffline ? 'offline' : 'online'; let zoneBadgeClass = isOffline ? 'geo-badge offline-badge' : 'geo-badge';
+                    let linkColumns = Object.keys(item).filter(k => k.toLowerCase().includes('link') || k.toLowerCase() === 'messenger' || k.toLowerCase() === 'facebook' || k.toLowerCase() === 'whatsapp' || k.toLowerCase().includes('mail'));
+                    let metaHtml = '', remarksHtml = '', profileHeaderHtml = '';
+                    
+                    if (isContactTab) {
+                        let avatarHtml = itemImage ? `<img src="${itemImage}" class="executive-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="executive-avatar-icon" style="display:none;"><i class="fas fa-user"></i></div>` : `<div class="executive-avatar-icon"><i class="fas fa-user"></i></div>`;
+                        let desKey = Object.keys(item).find(k => k.toLowerCase().includes('designation'));
+                        profileHeaderHtml = `<div class="card-profile-wrapper">${avatarHtml}<div class="name-designation-container"><h3>${itemName}</h3>${desKey ? `<span class="card-designation-sub">${item[desKey]}</span>` : ''}</div></div>`;
+                        let deptKey = Object.keys(item).find(k => k.toLowerCase().includes('department') || k.toLowerCase().includes('ডিপার্টমেন্ট')); if(deptKey && item[deptKey]) metaHtml += `<div class="dept-badge-container"><span class="dept-title-badge">${item[deptKey]}</span></div><div class="card-divider-line"></div>`;
+                    }
+                    Object.keys(item).forEach(key => {
+                        let kLower = key.toLowerCase(); if (isContactTab && (kLower.includes('department') || kLower.includes('designation') || key === imageKey)) return;
+                        if (key !== titleKey && key !== idKey && !linkColumns.includes(key) && kLower !== 'zone' && kLower !== 'district' && kLower !== 'division') {
+                            let parsedValueHtml = parseCommaSeparatedValues(key, item[key]);
+                            if (item[key] !== undefined && item[key] !== null && item[key].toString().trim() !== '') {
+                                if (kLower.includes('remarks') || kLower.includes('note') || kLower.includes('comment')) { 
+                                    remarksHtml = `<div class="remarks-paragraph-box"><i class="${getIconByKey(key)}"></i><div class="remarks-content-wrapper"><span class="remarks-label">${key}</span><span class="remarks-value">${item[key]}</span></div></div>`; 
+                                } else { 
+                                    metaHtml += `<div class="data-line"><div class="label-wrapper"><i class="${getIconByKey(key)}"></i><span>${key}:</span></div><div class="info-value">${parsedValueHtml}</div></div>`; 
+                                }
+                            }
+                        }
+                    });
+                    if (remarksHtml !== '') metaHtml += remarksHtml; let buttonsHtml = '';
+                    linkColumns.forEach(linkKey => {
+                        let itemLink = item[linkKey] ? item[linkKey].toString().trim() : '#'; const isValidLink = itemLink && itemLink !== "" && itemLink !== "#"; let btnIconClass = 'fas fa-link'; let headerName = linkKey.toLowerCase();
+                        if (headerName.includes('messenger')) btnIconClass = 'fab fa-facebook-messenger'; else if (headerName.includes('whatsapp')) btnIconClass = 'fab fa-whatsapp'; else if (headerName.includes('facebook')) btnIconClass = 'fab fa-facebook'; else if (headerName.includes('mail')) btnIconClass = 'fas fa-envelope'; 
+                        buttonsHtml += `<a href="${isValidLink ? (headerName.includes('mail') && !itemLink.startsWith('mailto:') ? 'mailto:' + itemLink : itemLink) : '#'}" target="${isValidLink && !headerName.includes('mail') ? '_blank' : '_self'}" class="premium-msg-btn ${isValidLink ? '' : 'disabled'}"><i class="${btnIconClass}"></i></a>`;
+                    });
+                    card.innerHTML = `<div class="hub-top-info" style="width: 100%;">${isContactTab ? profileHeaderHtml : `<div class="hub-title-wrapper"><h3>${itemName}</h3><span class="status-dot ${dotClass}"></span></div>`}<div class="badge-container">${itemZone && !isContactTab ? `<span class="${zoneBadgeClass}">${itemZone}</span>` : ''}${itemDistrict && !isContactTab ? `<span class="geo-badge">${itemDistrict}</span>` : ''}${itemDivision && !isContactTab ? `<span class="geo-badge">${itemDivision}</span>` : ''}</div>${!isContactTab && (itemZone || itemDistrict || itemDivision) ? `<div class="card-divider-line" style="margin-top:10px; margin-bottom:5px;"></div>` : ''}</div><div class="meta-data-box" style="padding-top: 5px; width: 100%;">${metaHtml}</div><div class="card-action-footer"><span class="hub-id-text">ID: #${itemId}</span><div class="footer-buttons">${buttonsHtml || `<a href="#" class="premium-msg-btn disabled"><i class="fas fa-link"></i></a>`}</div></div>`; grid.appendChild(card);
+                } catch(innerErr) {} 
+            });
+        } catch(globalErr) {}
+    }
+
+    function executeAdvancedFilter() {
+        if(isAdminSupportActive) return; 
+        resetInactivityTimeoutEngine();
+        
+        const searchInput = document.getElementById("liveSearch"); if(!searchInput) return; 
+        const searchVal = searchInput.value.toLowerCase().trim();
+        
+        const zoneVal = document.getElementById("zoneFilter") ? document.getElementById("zoneFilter").value : ""; 
+        const districtVal = document.getElementById("districtFilter") ? document.getElementById("districtFilter").value : ""; 
+        const divisionVal = document.getElementById("divisionFilter") ? document.getElementById("divisionFilter").value : ""; 
+        const deptVal = document.getElementById("deptFilter") ? document.getElementById("deptFilter").value : "";
+        
+        let activeTabData = globalFullDatabase[activeTabKey] ? globalFullDatabase[activeTabKey].data : [];
+        let isPsSearchTab = activeTabKey.toLowerCase().includes('ps') || activeTabKey.toLowerCase().includes('police') || activeTabKey.toLowerCase().includes('থানা');
+        
+        if (isPsSearchTab && !searchVal) { renderDashboardCards([]); return; }
+
+        let customMatchedTokenMap = {};
+        let filteredIndexCounter = 0;
+
+        const filteredResults = activeTabData.filter(item => {
+            if (isPsSearchTab) {
+                let addrField = (item["Zone Address"] || item["zone_address"] || "").toString();
+                let addrFieldLower = addrField.toLowerCase();
+                
+                if (addrFieldLower.includes(searchVal)) {
+                    let addressTokens = addrField.split(/[,।.]+/);
+                    let foundFullToken = "";
+                    for (let t = 0; t < addressTokens.length; t++) {
+                        let tokenClean = addressTokens[t].trim();
+                        if (tokenClean.toLowerCase().includes(searchVal)) { foundFullToken = tokenClean; break; }
+                    }
+                    customMatchedTokenMap[filteredIndexCounter] = foundFullToken || searchVal;
+                    filteredIndexCounter++;
+                    return true;
+                }
+                return false;
+            }
+            
+            let matchSearch = true; 
+            if (searchVal) { 
+                matchSearch = Object.keys(item).some(key => { 
+                    let valStr = (item[key] || '').toString().toLowerCase(); 
+                    return (key.toLowerCase().includes('name') || key.toLowerCase().includes('ip') || key.toLowerCase().includes('contact') || key.toLowerCase().includes('id')) && valStr.includes(searchVal); 
+                }); 
+            }
+            if (activeTabKey.toLowerCase().includes('contact') || activeTabKey.toLowerCase().includes('important') || activeTabKey.toLowerCase().includes('executive') || activeTabKey.toLowerCase().includes('info')) {
+                let deptKey = Object.keys(item).find(k => k.toLowerCase().includes('department')); 
+                let itemDept = deptKey ? (item[deptKey] || '').toString().trim() : ''; 
+                return matchSearch && (!deptVal || itemDept === deptVal);
+            } else if (activeTabKey.includes('hub') || activeTabKey.toLowerCase().includes('হাব')) {
+                return matchSearch && (!zoneVal || (item['Zone'] && item['Zone'].toString().trim() === zoneVal)) && (!districtVal || (item['District'] && item['District'].toString().trim() === districtVal)) && (!divisionVal || (item['Division'] && item['Division'].toString().trim() === divisionVal));
+            } 
+            return matchSearch;
+        }); 
+        renderDashboardCards(filteredResults, customMatchedTokenMap);
+    }
+    loadPortalDashboard();
+</script>
+</body>
+</html>
